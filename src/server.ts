@@ -10,6 +10,7 @@ import { dirname, join } from 'path';
 import type { McpTransport } from './transport/index.js';
 import { symbolSearch } from './tools/symbol-search.js';
 import { gitBlame } from './tools/git-blame.js';
+import { recentChanges } from './tools/recent-changes.js';
 
 const _dir = dirname(fileURLToPath(import.meta.url));
 const { version: PKG_VERSION } = JSON.parse(
@@ -27,6 +28,12 @@ const gitBlameArgsSchema = z.object({
   file_path: z.string().min(1),
   line_start: z.number().int().positive().optional(),
   line_end: z.number().int().positive().optional(),
+});
+
+const recentChangesArgsSchema = z.object({
+  limit: z.number().int().min(1).max(200).default(20),
+  since: z.string().optional(),
+  path: z.string().optional(),
 });
 
 export interface MCPCodebaseServerOptions {
@@ -112,6 +119,32 @@ export class MCPCodebaseServer {
             required: ['file_path'],
           },
         },
+        {
+          name: 'recent_changes',
+          description:
+            'List recent git commits with the files each commit touched. Returns Commit objects with hash, author, ISO date, subject line, and an array of changed file paths extracted from the --stat output.',
+          inputSchema: {
+            type: 'object' as const,
+            properties: {
+              limit: {
+                type: 'number',
+                description: 'Maximum number of commits to return (default: 20, max: 200)',
+                default: 20,
+              },
+              since: {
+                type: 'string',
+                description:
+                  'Only return commits more recent than this ISO 8601 date (e.g. \'2024-01-01T00:00:00Z\')',
+              },
+              path: {
+                type: 'string',
+                description:
+                  'Restrict results to commits that touched this file or directory path',
+              },
+            },
+            required: [],
+          },
+        },
       ],
     }));
 
@@ -141,6 +174,20 @@ export class MCPCodebaseServer {
               ...(args.line_end !== undefined
                 ? { line_end: args.line_end }
                 : {}),
+            });
+            return {
+              content: [{ type: 'text' as const, text: JSON.stringify(results) }],
+            };
+          }
+          case 'recent_changes': {
+            const args = recentChangesArgsSchema.parse(
+              request.params.arguments ?? {}
+            );
+            const results = await recentChanges({
+              root_dir: this.rootDir ?? process.cwd(),
+              limit: args.limit,
+              ...(args.since !== undefined ? { since: args.since } : {}),
+              ...(args.path !== undefined ? { path_filter: args.path } : {}),
             });
             return {
               content: [{ type: 'text' as const, text: JSON.stringify(results) }],
