@@ -10,12 +10,13 @@ export const GitBlameInputSchema = z.object({
 export type GitBlameInput = z.infer<typeof GitBlameInputSchema>;
 
 export const BlameHunkSchema = z.object({
-  commit_hash: z.string().regex(/^[0-9a-f]{7,40}$/),
+  commitHash: z.string().min(1),
   author: z.string(),
-  timestamp_unix: z.number().int(),
-  line_start: z.number().int().min(1),
-  line_end: z.number().int().min(1),
-  content: z.string(),
+  authorEmail: z.string(),
+  timestamp: z.string().datetime(),
+  lineStart: z.number().int().min(1),
+  lineEnd: z.number().int().min(1),
+  lines: z.array(z.string()),
 });
 
 export type BlameHunk = z.infer<typeof BlameHunkSchema>;
