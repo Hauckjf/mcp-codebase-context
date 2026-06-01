@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { createStdioTransport } from './transport/stdio.js';
 import { checkDependencies } from './preflight.js';
 import { createServer } from './server.js';
 
 export async function main(): Promise<void> {
   await checkDependencies();
-  const transport = new StdioServerTransport();
+  const transport = createStdioTransport();
   const server = createServer(transport, process.cwd());
   await server.start();
 }
