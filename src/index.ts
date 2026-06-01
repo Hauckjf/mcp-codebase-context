@@ -5,9 +5,9 @@ import { createServer } from './server.js';
 
 export async function main(): Promise<void> {
   await checkDependencies();
-  const server = createServer();
   const transport = new StdioServerTransport();
-  await server.connect(transport);
+  const server = createServer(transport, process.cwd());
+  await server.start();
 }
 
 main().catch((err: unknown) => {

@@ -156,7 +156,12 @@ export class MCPCodebaseServer {
             const args = symbolSearchArgsSchema.parse(
               request.params.arguments ?? {}
             );
-            const results = await symbolSearch(args);
+            const results = await symbolSearch({
+              pattern: args.pattern,
+              max_results: args.max_results,
+              ...(args.path !== undefined ? { path: args.path } : {}),
+              ...(args.type !== undefined ? { type: args.type } : {}),
+            });
             return {
               content: [{ type: 'text' as const, text: JSON.stringify(results) }],
             };
